@@ -10,6 +10,7 @@ import android.media.AudioFormat
 import android.media.audiofx.AudioEffect
 import android.net.Uri
 import android.os.Build
+import com.music.bitchord.download.SmartDownloadControls
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
@@ -317,6 +318,12 @@ fun SettingsScreen(
     val wifiOnlyDownloads by AppSettings.wifiOnlyDownloads.collectAsStateWithLifecycle()
     val exportDownloads by AppSettings.exportDownloads.collectAsStateWithLifecycle()
     val syncDownloadedPlaylists by AppSettings.syncDownloadedPlaylists.collectAsStateWithLifecycle()
+    val smartDownloads by AppSettings.smartDownloads.collectAsStateWithLifecycle()
+    val smartPaused by SmartDownloadControls.paused.collectAsStateWithLifecycle()
+    val smartNotificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { /* Downloads remain available even if notifications are denied. */ }
+    val smartLimit by AppSettings.smartLimitMb.collectAsStateWithLifecycle()
     val downloadLikedSongs by AppSettings.downloadLikedSongs.collectAsStateWithLifecycle()
     val stopOnTaskRemoved by AppSettings.stopOnTaskRemoved.collectAsStateWithLifecycle()
     val hideVolumeBar by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
@@ -681,6 +688,66 @@ fun SettingsScreen(
                     checked = exportDownloads,
                     onCheckedChange = AppSettings::setExportDownloads,
                     subtitle = "Music/BitChord".takeIf { exportDownloads },
+                )
+            }
+            val smartTitle = stringResource(R.string.smart_downloads)
+            row(smartTitle, "automatic", "history", "offline") {
+                SettingsSubRow(
+                    title = smartTitle,
+                    checked = smartDownloads,
+                    onCheckedChange = { enabled ->
+                        if (enabled && Build.VERSION.SDK_INT >= 33 &&
+                            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                            android.content.pm.PackageManager.PERMISSION_GRANTED
+                        ) {
+                            smartNotificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                        AppSettings.setSmartDownloads(enabled)
+                    },
+                    subtitle = stringResource(R.string.smart_downloads_summary),
+                )
+            }
+            if (smartDownloads && smartPaused) {
+                val pausedTitle = stringResource(R.string.smart_paused)
+                row(pausedTitle, "resume") {
+                    SettingsRow(
+                        title = pausedTitle,
+                        value = stringResource(R.string.smart_resume),
+                        onClick = { SmartDownloadControls.resume(context) },
+                    )
+                }
+            }
+            val smartWifi by AppSettings.smartWifiOnly.collectAsStateWithLifecycle()
+            val smartWifiTitle = stringResource(R.string.smart_wifi_only)
+            row(smartWifiTitle, "smart downloads", "wi-fi", "mobile data") {
+                SettingsSubRow(
+                    title = smartWifiTitle,
+                    checked = smartWifi,
+                    onCheckedChange = AppSettings::setSmartWifiOnly,
+                    titleMaxLines = 2,
+                )
+            }
+            val interval by AppSettings.smartIntervalDays.collectAsStateWithLifecycle()
+            val intervalTitle = stringResource(R.string.smart_update_frequency)
+            row(intervalTitle, "smart downloads", "schedule", "daily", "weekly") {
+                SettingsRow(
+                    icon = SfIcons.Download,
+                    title = intervalTitle,
+                    value = smartIntervalLabel(interval),
+                    onClick = { onOpenChoice(SettingsChoiceKind.SMART_INTERVAL) },
+                )
+            }
+            val usedBytes by com.music.bitchord.download.SmartDownloads.usedBytes.collectAsStateWithLifecycle()
+            val limitTitle = stringResource(R.string.smart_download_limit)
+            row(limitTitle, "space", "smart downloads") {
+                SettingsRow(
+                    icon = SfIcons.Download,
+                    title = limitTitle,
+                    subtitle = if (smartDownloads) {
+                        stringResource(R.string.smart_usage, android.text.format.Formatter.formatFileSize(LocalContext.current, usedBytes))
+                    } else stringResource(R.string.smart_limit_summary),
+                    value = smartLimitLabel(smartLimit),
+                    onClick = { onOpenChoice(SettingsChoiceKind.SMART_LIMIT) },
                 )
             }
             val syncPlaylistsTitle = stringResource(R.string.sync_downloaded_playlists)
@@ -3447,6 +3514,8 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     AUDIO_QUALITY_WIFI(R.string.on_wifi),
     AUDIO_QUALITY_CELLULAR(R.string.on_mobile_data),
     DOWNLOAD_QUALITY(R.string.download_quality),
+    SMART_LIMIT(R.string.smart_download_limit),
+    SMART_INTERVAL(R.string.smart_update_frequency),
     AUTOMIX_PERFORMANCE(R.string.automix_performance),
     BIT_PERFECT(R.string.bit_perfect_output),
     FONT(R.string.font),
@@ -3526,6 +3595,32 @@ fun SettingsChoicePage(
                     footer = stringResource(R.string.download_quality_dialog_subtitle),
                 ) { quality ->
                     AppSettings.setDownloadQuality(quality)
+                    onChosen()
+                }
+            }
+
+            SettingsChoiceKind.SMART_INTERVAL -> {
+                val selected by AppSettings.smartIntervalDays.collectAsStateWithLifecycle()
+                ChoiceGroup(
+                    options = AppSettings.smartIntervalsDays,
+                    selected = selected,
+                    label = { smartIntervalLabel(it) },
+                    footer = stringResource(R.string.smart_schedule_summary),
+                ) {
+                    AppSettings.setSmartIntervalDays(it)
+                    onChosen()
+                }
+            }
+
+            SettingsChoiceKind.SMART_LIMIT -> {
+                val selected by AppSettings.smartLimitMb.collectAsStateWithLifecycle()
+                ChoiceGroup(
+                    options = AppSettings.smartLimitsMb,
+                    selected = selected,
+                    label = { smartLimitLabel(it) },
+                    footer = stringResource(R.string.smart_limit_summary),
+                ) {
+                    AppSettings.setSmartLimitMb(it)
                     onChosen()
                 }
             }
@@ -3677,3 +3772,14 @@ private fun karaokeShortfallText(shortfall: com.music.bitchord.playback.karaoke.
         } ?: stringResource(R.string.karaoke_reason_too_slow_untimed)
     }
 }
+
+@Composable
+private fun smartIntervalLabel(days: Int) = stringResource(
+    when (days) {
+        2 -> R.string.smart_every_other_day
+        7 -> R.string.smart_weekly
+        else -> R.string.smart_daily
+    },
+)
+
+private fun smartLimitLabel(mb: Int) = if (mb < 1000) "$mb MB" else "${mb / 1000} GB"

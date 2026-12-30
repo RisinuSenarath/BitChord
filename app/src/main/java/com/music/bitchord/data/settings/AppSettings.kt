@@ -301,6 +301,15 @@ object AppSettings {
      * [com.music.bitchord.download.PlaylistSync].
      */
     val downloadLikedSongs = MutableStateFlow(false)
+    val smartDownloads = MutableStateFlow(false)
+    val smartWifiOnly = MutableStateFlow(true)
+    val smartIntervalsDays = listOf(1, 2, 7)
+    val smartIntervalDays = MutableStateFlow(1)
+    private val onWifi = MutableStateFlow(false)
+    val smartNetworkAllowed: Boolean
+        get() = !smartWifiOnly.value || onWifi.value
+    val smartLimitsMb = listOf(250, 500, 1000, 2000, 5000, 10000)
+    val smartLimitMb = MutableStateFlow(1000)
 
     /** Whether the active network charges for data. `null` while offline. */
     val meteredConnection = MutableStateFlow<Boolean?>(null)
@@ -1252,6 +1261,10 @@ object AppSettings {
         wifiOnlyDownloads.value = prefs.getBoolean(KEY_WIFI_ONLY_DOWNLOADS, true)
         exportDownloads.value = prefs.getBoolean(KEY_EXPORT_DOWNLOADS, false)
         syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, false)
+        smartDownloads.value = prefs.getBoolean("smart_downloads", false)
+        smartWifiOnly.value = prefs.getBoolean("smart_wifi_only", true)
+        smartIntervalDays.value = prefs.getInt("smart_interval_days", 1).takeIf { it in smartIntervalsDays } ?: 1
+        smartLimitMb.value = prefs.getInt("smart_limit_mb", 1000).takeIf { it in smartLimitsMb } ?: 1000
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
@@ -1553,6 +1566,10 @@ object AppSettings {
     private fun watchConnection(context: Context) {
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return
         val refresh = {
+            onWifi.value = runCatching {
+                manager.getNetworkCapabilities(manager.activeNetwork)
+                    ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+            }.getOrDefault(false)
             meteredConnection.value = runCatching {
                 if (manager.activeNetwork == null) null else manager.isActiveNetworkMetered
             }.getOrNull()
@@ -2346,6 +2363,28 @@ object AppSettings {
     fun setSyncDownloadedPlaylists(value: Boolean) {
         syncDownloadedPlaylists.value = value
         prefs.edit().putBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, value).apply()
+    }
+
+    fun setSmartDownloads(value: Boolean) {
+        smartDownloads.value = value
+        prefs.edit().putBoolean("smart_downloads", value).apply()
+    }
+
+    fun setSmartWifiOnly(value: Boolean) {
+        smartWifiOnly.value = value
+        prefs.edit().putBoolean("smart_wifi_only", value).apply()
+    }
+
+    fun setSmartIntervalDays(value: Int) {
+        require(value in smartIntervalsDays)
+        smartIntervalDays.value = value
+        prefs.edit().putInt("smart_interval_days", value).apply()
+    }
+
+    fun setSmartLimitMb(value: Int) {
+        require(value in smartLimitsMb)
+        smartLimitMb.value = value
+        prefs.edit().putInt("smart_limit_mb", value).apply()
     }
 
     fun setDownloadLikedSongs(value: Boolean) {

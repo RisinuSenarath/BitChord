@@ -73,6 +73,7 @@ import com.music.bitchord.data.model.SearchHistoryEntity
 import com.music.bitchord.data.model.EntityType
 import com.music.bitchord.data.settings.SearchHistory
 import com.music.bitchord.download.Downloads
+import com.music.bitchord.download.SmartDownloads
 import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -3112,7 +3113,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // credit its own card had instead.
             if (local is UiState.Success) {
                 val record = Downloads.recordIdOf(browseId)?.let { Downloads.collections.value[it] }
-                val group = LocalGroups.groupOf(browseId, local.data)
+                val group = if (browseId == LocalGroups.SMART_DOWNLOADS) {
+                    name = text(R.string.smart_downloads)
+                    smartPlaylist()
+                } else LocalGroups.groupOf(browseId, local.data)
                 if (thumbnailUrl == null) artwork = record?.thumbnailUrl ?: group?.thumbnailUrl
                 if (subtitle.isBlank()) credit = (record?.subtitle ?: group?.subtitle)?.ifBlank { null }
             }
@@ -3345,6 +3349,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _detailStack.value = _detailStack.value.map { if (it.browseId == browseId) it.copy(title = title) else it }
     }
 
+    private fun smartPlaylist() = LocalGroups.smartPlaylist(
+        text(R.string.smart_downloads), SmartDownloads.songs.value.values, Downloads.saved.value.keys,
+    )
+
     fun reloadLocalDetail(browseId: String) {
         viewModelScope.launch {
             val state = localPageState(browseId) ?: return@launch
@@ -3395,8 +3403,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return when {
             Downloads.recordIdOf(browseId) != null ->
                 nonEmpty(downloadedPlaylist(browseId)) { text(R.string.downloaded_playlist_empty) }
-            browseId == "local:downloads" ->
-                nonEmpty(Downloads.getDownloadedSongs(context)) { "No downloaded tracks" }
+            browseId == LocalGroups.SMART_DOWNLOADS ->
+                nonEmpty(smartPlaylist()?.songs.orEmpty()) { text(R.string.no_tracks_here) }
+            browseId == "local:downloads" -> {
+                val manual = Downloads.getDownloadedSongs(context, includeSmart = false)
+                // The playlist is itself a row, even when there are no manual downloads.
+                if (manual.isEmpty() && SmartDownloads.songs.value.isEmpty()) UiState.Error("No downloaded tracks")
+                else UiState.Success(manual)
+            }
             browseId == CACHE_FOLDER_BROWSE_ID -> cachedSongsState()
             browseId == "local:all" -> if (!LocalMediaRepository.hasStoragePermission(context)) {
                 UiState.Error(text(R.string.storage_required_read))
