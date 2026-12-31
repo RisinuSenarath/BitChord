@@ -10,6 +10,7 @@ import android.media.AudioFormat
 import android.media.audiofx.AudioEffect
 import android.net.Uri
 import android.os.Build
+import androidx.compose.ui.res.pluralStringResource
 import com.music.bitchord.download.SmartDownloadControls
 import android.provider.Settings
 import android.widget.Toast
@@ -735,6 +736,19 @@ fun SettingsScreen(
                     title = intervalTitle,
                     value = smartIntervalLabel(interval),
                     onClick = { onOpenChoice(SettingsChoiceKind.SMART_INTERVAL) },
+                )
+            }
+            val songLimit by AppSettings.smartSongLimit.collectAsStateWithLifecycle()
+            val smartTracks by com.music.bitchord.download.SmartDownloads.songs.collectAsStateWithLifecycle()
+            val songLimitTitle = stringResource(R.string.smart_song_limit)
+            row(songLimitTitle, "count", "songs", "smart downloads") {
+                SettingsRow(
+                    icon = SfIcons.Download,
+                    title = songLimitTitle,
+                    subtitle = stringResource(R.string.smart_stop_rule),
+                    value = if (smartDownloads) "${smartTracks.size} / $songLimit"
+                        else pluralStringResource(R.plurals.song_count_plural, songLimit, songLimit),
+                    onClick = { onOpenChoice(SettingsChoiceKind.SMART_SONG_LIMIT) },
                 )
             }
             val usedBytes by com.music.bitchord.download.SmartDownloads.usedBytes.collectAsStateWithLifecycle()
@@ -3514,6 +3528,7 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     AUDIO_QUALITY_WIFI(R.string.on_wifi),
     AUDIO_QUALITY_CELLULAR(R.string.on_mobile_data),
     DOWNLOAD_QUALITY(R.string.download_quality),
+    SMART_SONG_LIMIT(R.string.smart_song_limit),
     SMART_LIMIT(R.string.smart_download_limit),
     SMART_INTERVAL(R.string.smart_update_frequency),
     AUTOMIX_PERFORMANCE(R.string.automix_performance),
@@ -3608,6 +3623,19 @@ fun SettingsChoicePage(
                     footer = stringResource(R.string.smart_schedule_summary),
                 ) {
                     AppSettings.setSmartIntervalDays(it)
+                    onChosen()
+                }
+            }
+
+            SettingsChoiceKind.SMART_SONG_LIMIT -> {
+                val selected by AppSettings.smartSongLimit.collectAsStateWithLifecycle()
+                ChoiceGroup(
+                    options = AppSettings.smartSongLimits,
+                    selected = selected,
+                    label = { pluralStringResource(R.plurals.song_count_plural, it, it) },
+                    footer = stringResource(R.string.smart_stop_rule),
+                ) {
+                    AppSettings.setSmartSongLimit(it)
                     onChosen()
                 }
             }

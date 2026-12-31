@@ -52,6 +52,9 @@ internal object SmartDownloadControls {
     }
 
     @Synchronized
+    fun running() = active != null
+
+    @Synchronized
     fun begin(job: Job): Boolean {
         if (isPaused.value || active?.isActive == true) return false
         active = job
@@ -94,7 +97,10 @@ internal object SmartDownloadControls {
                 show(context)
             }
             RESUME -> resume(context)
-            CANCEL -> cancel(context)
+            CANCEL -> {
+                SmartDownloads.skipUntilNextRun(context)
+                cancel(context)
+            }
         }
     }
 

@@ -3,33 +3,15 @@ package com.music.bitchord.download
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.stats.RankedSong
 
-/** Only smart copies ranked below the incoming track can be replaced. */
-internal class SmartDownloadPolicy(
-    limit: Long,
-    private val sizes: Map<String, Long>,
-    ranks: Map<String, Int>,
-    incoming: String,
-) {
-    private val free = limit - sizes.values.sum()
-    private val candidates = sizes.keys
-        .filter { (ranks[it] ?: Int.MAX_VALUE) > ranks.getValue(incoming) }
-        .sortedByDescending { ranks[it] ?: Int.MAX_VALUE }
-    val available = free + candidates.sumOf { sizes.getValue(it) }
-
-    /** Null means skip this song without disturbing any existing files. */
-    fun evictions(bytes: Long): List<String>? {
-        if (bytes !in 1..available) return null
-        var remaining = free
-        val victims = mutableListOf<String>()
-        for (id in candidates) {
-            if (remaining >= bytes) break
-            victims += id
-            remaining += sizes.getValue(id)
-        }
-        return victims
-    }
+/** The first limit reached stops the batch. A partial file resumes as one whole song. */
+internal data class SmartDownloadPolicy(val songLimit: Int, val byteLimit: Long) {
+    fun canAdd(count: Int, used: Long, bytes: Long = 1L): Boolean =
+        count < songLimit && bytes > 0 && bytes <= byteLimit - used
 
     companion object {
+        fun due(lastComplete: Long, now: Long, days: Int): Boolean =
+            lastComplete <= 0L || now < lastComplete || now - lastComplete >= days * 86_400_000L
+
         /** Keep Replay order within each period. A repeat keeps its monthly position. */
         fun rankedTracks(month: List<RankedSong>, allTime: List<RankedSong>): List<Song> =
             (month.asSequence() + allTime.asSequence())

@@ -6,12 +6,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SmartDownloadPolicyTest {
-    private val policy = SmartDownloadPolicy(
-        limit = 100,
-        sizes = mapOf("favorite" to 40L, "older" to 30L, "unranked" to 20L),
-        ranks = mapOf("favorite" to 0, "incoming" to 1, "older" to 2),
-        incoming = "incoming",
-    )
+    private val policy = SmartDownloadPolicy(songLimit = 150, byteLimit = 1000L)
+
+    @Test fun incompleteOrExpiredRunsResumeOnOpen() {
+        val start = 100_000L
+        for (days in listOf(1, 2, 7)) {
+            val deadline = start + days * 86_400_000L
+            assertTrue(SmartDownloadPolicy.due(0L, start, days))
+            assertFalse(SmartDownloadPolicy.due(start, deadline - 1, days))
+            assertTrue(SmartDownloadPolicy.due(start, deadline, days))
+            assertTrue(SmartDownloadPolicy.due(start, start - 1, days))
+        }
+    }
 
     private fun ranked(id: String, plays: Int = 1) =
         RankedSong(Song(id, "Track", "Artist", null), ms = 90_000L, plays = plays)
@@ -32,25 +38,29 @@ class SmartDownloadPolicyTest {
         assertEquals(listOf("bbbbbbbbbbb"), songs.map { it.videoId })
     }
 
-    @Test fun fitsExactlyWithoutEviction() {
-        assertEquals(emptyList<String>(), policy.evictions(10))
+    @Test fun stopsAtSongLimitEvenWithStorageLeft() {
+        assertTrue(policy.canAdd(149, 400, 20))
+        assertFalse(policy.canAdd(150, 420))
+        assertFalse(policy.canAdd(151, 440))
     }
 
-    @Test fun evictsOnlyAsMuchAsNeededInRankOrder() {
-        assertEquals(listOf("unranked"), policy.evictions(30))
-        assertEquals(listOf("unranked", "older"), policy.evictions(60))
+    @Test fun stopsBeforeOverflowAndAllowsExactFit() {
+        assertTrue(policy.canAdd(2, 900, 100))
+        assertFalse(policy.canAdd(2, 900, 101))
+        assertFalse(policy.canAdd(3, 1000))
+        assertFalse(policy.canAdd(2, 900, 0))
     }
 
-    @Test fun neverEvictsHigherRankedSongs() {
-        assertEquals(60L, policy.available)
-        assertNull(policy.evictions(61))
-        assertNull(policy.evictions(0))
+    @Test fun bothLimitsCanBeReachedTogether() {
+        assertTrue(policy.canAdd(149, 990, 10))
+        assertFalse(policy.canAdd(150, 1000))
     }
 
-    @Test fun supportsLimitsLargerThanTwoGigabytes() {
-        val big = SmartDownloadPolicy(10_000_000_000L, emptyMap(), mapOf("new" to 0), "new")
-        assertEquals(emptyList<String>(), big.evictions(10_000_000_000L))
-        assertNull(big.evictions(10_000_000_001L))
+    @Test fun customizedLimitsSupportMoreThanTwoGigabytes() {
+        val big = SmartDownloadPolicy(25, 10_000_000_000L)
+        assertTrue(big.canAdd(24, 0, 10_000_000_000L))
+        assertFalse(big.canAdd(24, 0, 10_000_000_001L))
+        assertFalse(big.canAdd(25, 0, 1))
     }
 
     @Test fun rejectsPathsAndNonYoutubeSources() {

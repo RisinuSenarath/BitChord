@@ -428,9 +428,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         } else {
             emptySet()
         }
+        val smart = videoId in SmartDownloads.songs.value
         val key = lyricsLookupKey(
             videoId, sources, AppSettings.lyricsSourceOrder.value, AppSettings.prioritizeSyllableSync.value,
-        )
+        ) + smart + (durationMs > 0L)
         if (lyricsFor == key) return
         // The duration lands a beat after the track, and a database match needs
         // it. Turned away here rather than inside the job below: claiming the
@@ -439,7 +440,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // dropped as a duplicate, and leave the track marked as being looked up
         // by nobody — which is what left a paused track loading for ever, since
         // pausing is when the duration is most likely to arrive a frame late.
-        if (localUri == null && durationMs <= 0L) return
+        if (!smart && localUri == null && durationMs <= 0L) return
         lyricsFor = key
         lyricsGeneration += 1
         val generation = lyricsGeneration
@@ -472,8 +473,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // on them would cost every such file the synced lyrics it got
             // before the file's own words were read at all.
             var embeddedPlain: List<LyricLine>? = null
-            if (localUri != null) {
-                EmbeddedLyrics.forUri(getApplication(), localUri)?.let { embedded ->
+            if (smart || localUri != null) {
+                val localLines = if (smart) EmbeddedLyrics.forSmartDownload(getApplication(), videoId)
+                    else EmbeddedLyrics.forUri(getApplication(), requireNotNull(localUri))
+                localLines?.let { embedded ->
                     _lyrics.value = embedded
                     // No source to name: what the file records is the lyrics,
                     // not which of the eight services they came from months ago.
@@ -483,13 +486,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     embeddedPlain = embedded
                 }
             }
-            if (durationMs <= 0L) {
+            if (!smart && durationMs <= 0L) {
                 // Duration arrives a beat after the track does; wait for it.
                 lyricsFor = null
                 return@launch
             }
-            val found = LyricsRepository.lyrics(
-                videoId, title, artist, durationMs, album, sources,
+            suspend fun lookup() = LyricsRepository.lyrics(
+                videoId, title, artist, durationMs.coerceAtLeast(0L), album, sources,
                 AppSettings.lyricsSourceOrder.value, AppSettings.prioritizeSyllableSync.value,
                 onSourceStarted = { source -> providerStarted(generation, source) },
                 onSourceResult = { source, result ->
@@ -497,6 +500,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 },
                 onSourceCancelled = { source -> providerCancelled(generation, source) },
             )
+            // Replay tracks often have no duration. Try by title first and retry
+            // with timing once the player reports it, even if the file read was pending.
+            val found = if (!smart) lookup() else try {
+                withTimeoutOrNull(20_000L) { lookup() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (generation != lyricsGeneration) return@launch
             val picked = selectedLyricsSource?.let(lyricsProviderResults::get)
             // The file's own words beat a stranger's untimed copy; only timing,
             // or a provider the listener picked by hand, displaces them.
