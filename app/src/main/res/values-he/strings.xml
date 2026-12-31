@@ -951,13 +951,15 @@
     <string name="smart_paused">ההורדות החכמות הושהו</string>
     <string name="smart_track_number">רצועה %1$d מתוך %2$d</string>
     <string name="smart_downloads">הורדות חכמות</string>
-    <string name="smart_downloads_summary">שמירה אוטומטית של השירים המושמעים ביותר באזור הפרטי של ההורדות. כיבוי האפשרות ימחק את העותקים האלה.</string>
+    <string name="smart_downloads_summary">שמירת השירים המושמעים ביותר באופן פרטי. השירים יישמרו למשך 7 ימים לאחר הכיבוי.</string>
     <string name="smart_wifi_only">הורדות חכמות רק דרך Wi-Fi</string>
     <string name="smart_update_frequency">תדירות ההורדות החכמות</string>
     <string name="smart_schedule_summary">מערכת Android מעדכנת את ההורדות החכמות ברקע כשהחיבור לרשת ונפח האחסון הפנוי מאפשרים זאת.</string>
     <string name="smart_daily">מדי יום</string>
     <string name="smart_every_other_day">כל יומיים</string>
     <string name="smart_weekly">מדי שבוע</string>
+    <string name="smart_song_limit">מגבלת שירים להורדות חכמות</string>
+    <string name="smart_stop_rule">ההורדות נעצרות בהגעה לאחת המגבלות. בהקטנת מגבלה יימחקו תחילה ההורדות החכמות הישנות ביותר.</string>
     <string name="smart_download_limit">מגבלת אחסון להורדות חכמות</string>
     <string name="smart_usage">ההורדות החכמות תופסות %1$s</string>
     <string name="smart_limit_summary">המגבלה חלה רק על הורדות חכמות. הורדות ידניות נשמרות בנפרד.</string>

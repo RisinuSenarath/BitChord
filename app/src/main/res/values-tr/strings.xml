@@ -938,13 +938,15 @@
     <string name="smart_paused">Akıllı indirmeler duraklatıldı</string>
     <string name="smart_track_number">%2$d parçadan %1$d. parça</string>
     <string name="smart_downloads">Akıllı indirmeler</string>
-    <string name="smart_downloads_summary">En çok dinlediğin şarkıları otomatik olarak indirmelerin özel alanına kaydet. Bu seçeneği kapattığında bu kopyalar silinir.</string>
+    <string name="smart_downloads_summary">Sık dinlediğin şarkıları özel alana kaydet. Kapatınca şarkılar 7 gün daha saklanır.</string>
     <string name="smart_wifi_only">Akıllı indirmeler yalnızca Wi-Fi üzerinden</string>
     <string name="smart_update_frequency">Akıllı indirme sıklığı</string>
     <string name="smart_schedule_summary">Android, ağ bağlantısı ve depolama alanı uygun olduğunda akıllı indirmeleri arka planda günceller.</string>
     <string name="smart_daily">Her gün</string>
     <string name="smart_every_other_day">İki günde bir</string>
     <string name="smart_weekly">Haftada bir</string>
+    <string name="smart_song_limit">Akıllı indirme şarkı sınırı</string>
+    <string name="smart_stop_rule">Sınırlardan birine ulaşılınca indirme durur. Sınırı düşürünce önce en eski akıllı indirmeler silinir.</string>
     <string name="smart_download_limit">Akıllı indirme depolama sınırı</string>
     <string name="smart_usage">Akıllı indirmelerin kullandığı alan %1$s</string>
     <string name="smart_limit_summary">Yalnızca akıllı indirmeler için geçerlidir. Elle indirdiğin şarkılar ayrı saklanır.</string>

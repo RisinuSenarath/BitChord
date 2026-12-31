@@ -947,13 +947,15 @@
     <string name="smart_paused">Downloads inteligentes pausados</string>
     <string name="smart_track_number">Faixa %1$d de %2$d</string>
     <string name="smart_downloads">Downloads inteligentes</string>
-    <string name="smart_downloads_summary">Salve automaticamente suas músicas mais ouvidas na área privada de downloads. Desativar esta opção remove essas cópias.</string>
+    <string name="smart_downloads_summary">Salve suas músicas mais ouvidas em espaço privado. Elas ficam disponíveis por 7 dias após a desativação.</string>
     <string name="smart_wifi_only">Downloads inteligentes só por Wi-Fi</string>
     <string name="smart_update_frequency">Frequência dos downloads inteligentes</string>
     <string name="smart_schedule_summary">O Android atualiza os downloads inteligentes em segundo plano quando a conexão e o espaço disponível permitem.</string>
     <string name="smart_daily">Diariamente</string>
     <string name="smart_every_other_day">A cada dois dias</string>
     <string name="smart_weekly">Semanalmente</string>
+    <string name="smart_song_limit">Limite de músicas</string>
+    <string name="smart_stop_rule">Os downloads param ao atingir qualquer limite. Reduzir um limite remove primeiro os downloads inteligentes mais antigos.</string>
     <string name="smart_download_limit">Limite de espaço dos downloads inteligentes</string>
     <string name="smart_usage">Os downloads inteligentes ocupam %1$s</string>
     <string name="smart_limit_summary">Aplica-se apenas aos downloads inteligentes. Os downloads manuais são salvos separadamente.</string>

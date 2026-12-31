@@ -980,13 +980,15 @@
     <string name="smart_paused">Wstrzymano inteligentne pobieranie</string>
     <string name="smart_track_number">Utwór %1$d z %2$d</string>
     <string name="smart_downloads">Inteligentne pobieranie</string>
-    <string name="smart_downloads_summary">Automatycznie zapisuj najczęściej słuchane utwory w prywatnej sekcji pobranych plików. Wyłączenie tej opcji usuwa te kopie.</string>
+    <string name="smart_downloads_summary">Zapisuj prywatnie najczęściej słuchane utwory. Po wyłączeniu pozostaną dostępne przez 7 dni.</string>
     <string name="smart_wifi_only">Inteligentne pobieranie tylko przez Wi-Fi</string>
     <string name="smart_update_frequency">Częstotliwość inteligentnego pobierania</string>
     <string name="smart_schedule_summary">Android odświeża inteligentnie pobrane utwory w tle, gdy pozwalają na to połączenie i ilość wolnego miejsca.</string>
     <string name="smart_daily">Codziennie</string>
     <string name="smart_every_other_day">Co drugi dzień</string>
     <string name="smart_weekly">Co tydzień</string>
+    <string name="smart_song_limit">Limit utworów</string>
+    <string name="smart_stop_rule">Pobieranie zatrzyma się po osiągnięciu jednego z limitów. Obniżenie limitu usuwa najpierw najstarsze utwory pobrane automatycznie.</string>
     <string name="smart_download_limit">Limit miejsca na inteligentne pobieranie</string>
     <string name="smart_usage">Inteligentnie pobrane utwory zajmują %1$s</string>
     <string name="smart_limit_summary">Limit dotyczy tylko inteligentnego pobierania. Utwory pobrane ręcznie są przechowywane osobno.</string>

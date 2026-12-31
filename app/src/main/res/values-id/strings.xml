@@ -921,13 +921,15 @@
     <string name="smart_paused">Unduhan pintar dijeda</string>
     <string name="smart_track_number">Lagu %1$d dari %2$d</string>
     <string name="smart_downloads">Unduhan pintar</string>
-    <string name="smart_downloads_summary">Simpan otomatis lagu yang paling sering diputar di ruang pribadi Unduhan. Menonaktifkan opsi ini akan menghapus salinan tersebut.</string>
+    <string name="smart_downloads_summary">Simpan lagu yang sering diputar secara pribadi. Lagu disimpan selama 7 hari setelah fitur dimatikan.</string>
     <string name="smart_wifi_only">Unduhan pintar hanya melalui Wi-Fi</string>
     <string name="smart_update_frequency">Frekuensi unduhan pintar</string>
     <string name="smart_schedule_summary">Android memperbarui unduhan pintar di latar belakang saat koneksi dan ruang penyimpanan memungkinkan.</string>
     <string name="smart_daily">Setiap hari</string>
     <string name="smart_every_other_day">Setiap dua hari</string>
     <string name="smart_weekly">Setiap minggu</string>
+    <string name="smart_song_limit">Batas lagu unduhan pintar</string>
+    <string name="smart_stop_rule">Unduhan berhenti saat salah satu batas tercapai. Jika batas diturunkan, unduhan pintar terlama dihapus dahulu.</string>
     <string name="smart_download_limit">Batas penyimpanan unduhan pintar</string>
     <string name="smart_usage">Unduhan pintar menggunakan %1$s</string>
     <string name="smart_limit_summary">Hanya berlaku untuk unduhan pintar. Unduhan manual disimpan terpisah.</string>
